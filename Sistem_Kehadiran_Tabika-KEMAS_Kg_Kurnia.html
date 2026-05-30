@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kehadiran KEMAS Kg. Kurnia</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to bottom right, #f0fdf4, #fefce8);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 420px;
+      margin: 0 auto;
+      background: white;
+      min-height: 100vh;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+    }
+    .header {
+      background: #16a34a;
+      color: white;
+      padding: 25px 20px;
+      text-align: center;
+    }
+    .clock { font-size: 28px; font-weight: bold; margin: 12px 0; }
+    
+    input, textarea {
+      width: 100%;
+      padding: 16px 20px;
+      font-size: 17px;
+      border: 2px solid #86efac;
+      border-radius: 16px;
+      outline: none;
+      margin-bottom: 15px;
+    }
+    input:focus, textarea:focus { border-color: #4ade80; }
+    
+    button {
+      width: 100%;
+      padding: 18px;
+      font-size: 20px;
+      font-weight: bold;
+      border: none;
+      border-radius: 16px;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+    .btn-hadir { background: #16a34a; color: white; }
+    .btn-tidak { background: #ef4444; color: white; }
+    .status { text-align: center; margin-top: 20px; min-height: 50px; font-weight: 500; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.6);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-content {
+      background: white;
+      width: 90%;
+      max-width: 400px;
+      border-radius: 20px;
+      padding: 25px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <h1 style="font-size: 24px; margin: 0;">Kehadiran KEMAS Kg. Kurnia</h1>
+      <div id="clock" class="clock"></div>
+      <div id="date" style="font-size: 15px; opacity: 0.9;"></div>
+    </div>
+
+    <div style="padding: 25px;">
+      <input type="text" id="namaMurid" placeholder="Nama Penuh Murid">
+
+      <button onclick="tandakanHadir()" class="btn-hadir">
+        ✅ TANDAKAN HADIR
+      </button>
+
+      <button onclick="showModalTidakHadir()" class="btn-tidak">
+        ❌ TANDAKAN TIDAK HADIR
+      </button>
+
+      <div id="status" class="status"></div>
+    </div>
+  </div>
+
+  <!-- Modal Sebab Tidak Hadir -->
+  <div id="modalTidakHadir" class="modal">
+    <div class="modal-content">
+      <h3 style="margin:0 0 15px 0; color:#ef4444;">Sebab Tidak Hadir</h3>
+      <textarea id="sebabTidakHadir" rows="5" 
+        placeholder="Sila tulis sebab anak tidak hadir hari ini..." 
+        style="resize: vertical;"></textarea>
+      
+      <button onclick="tandakanTidakHadir()" style="background:#ef4444; margin-top:15px;">
+        HANTAR TIDAK HADIR
+      </button>
+      <button onclick="closeModal()" style="background:#6b7280; margin-top:8px;">
+        BATAL
+      </button>
+    </div>
+  </div>
+
+  <footer style="text-align:center; padding:20px; color:#666; font-size:13px;">
+    Data akan disimpan secara automatik ke Google Spreadsheet
+  </footer>
+
+  <script>
+    // Jam & Tarikh Malaysia
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' });
+      document.getElementById('date').textContent = now.toLocaleDateString('ms-MY', { 
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' 
+      });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // === URL APPS SCRIPT BARU ANDA ===
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzeYaxvJUTvlv9o5dDlOgg3rPVlkEvJcZVggClIRMoH7oLH4F1EOjsQlHaMa13kygCB/exec";
+
+    function showModalTidakHadir() {
+      if (!document.getElementById('namaMurid').value.trim()) {
+        document.getElementById('status').innerHTML = `<span style="color: #ef4444;">❌ Sila masukkan nama murid dahulu</span>`;
+        return;
+      }
+      document.getElementById('modalTidakHadir').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('modalTidakHadir').style.display = 'none';
+    }
+
+    async function hantarData(status, sebab = "") {
+      const nama = document.getElementById('namaMurid').value.trim();
+      const statusDiv = document.getElementById('status');
+
+      if (!nama) {
+        statusDiv.innerHTML = `<span style="color: #ef4444;">❌ Sila masukkan nama murid</span>`;
+        return;
+      }
+
+      statusDiv.innerHTML = `<span style="color: #3b82f6;">Sedang menghantar...</span>`;
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ 
+            nama: nama, 
+            status: status, 
+            sebab: sebab 
+          }),
+          headers: { 'Content-Type': 'application/json' },
+          mode: 'no-cors'
+        });
+
+        statusDiv.innerHTML = `<span style="color: #16a34a; font-weight: bold;">✅ Berjaya direkodkan!</span>`;
+        document.getElementById('namaMurid').value = "";
+        closeModal();
+
+      } catch (error) {
+        statusDiv.innerHTML = `<span style="color: #ef4444;">❌ Gagal menghubungi server.<br>Sila semak internet anda.</span>`;
+      }
+    }
+
+    function tandakanHadir() {
+      hantarData("HADIR");
+    }
+
+    function tandakanTidakHadir() {
+      const sebab = document.getElementById('sebabTidakHadir').value.trim();
+      if (!sebab) {
+        alert("Sila nyatakan sebab kenapa anak tidak hadir.");
+        return;
+      }
+      hantarData("TIDAK HADIR", sebab);
+    }
+  </script>
+</body>
+</html>
